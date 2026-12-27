@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>学校广播室新闻稿生成器</title>
+<style>
+  :root {
+    --blue: #2563eb;
+    --blue-dark: #1e40af;
+    --blue-soft: #eff6ff;
+    --blue-line: #bfdbfe;
+    --bg: #f3f7ff;
+    --card: #ffffff;
+    --text: #172033;
+    --muted: #64748b;
+    --border: #dbe5f5;
+    --success: #047857;
+    --error: #b91c1c;
+    --warn-bg: #fff7ed;
+    --warn-border: #fdba74;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+      "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    line-height: 1.6;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  .page {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 18px 14px 40px;
+  }
+
+  .hero {
+    text-align: center;
+    padding: 8px 0 14px;
+  }
+
+  .hero h1 {
+    margin: 0;
+    font-size: 23px;
+    letter-spacing: 0.5px;
+    color: #0f2a6b;
+  }
+
+  .hero p {
+    margin: 6px 0 0;
+    color: var(--muted);
+    font-size: 14px;
+  }
+
+  .wechat-tip {
+    display: none;
+    background: var(--warn-bg);
+    border: 1px solid var(--warn-border);
+    color: #9a3412;
+    border-radius: 14px;
+    padding: 11px 13px;
+    font-size: 14px;
+    margin-bottom: 14px;
+  }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 18px;
+    margin-bottom: 14px;
+    box-shadow: 0 8px 26px rgba(37, 99, 235, 0.07);
+  }
+
+  .card-title {
+    font-size: 16px;
+    font-weight: 800;
+    color: #173b8f;
+    margin: 0 0 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .card-title::before {
+    content: "";
+    width: 5px;
+    height: 18px;
+    border-radius: 4px;
+    background: var(--blue);
+    display: inline-block;
+  }
+
+  .hint {
+    font-size: 13px;
+    color: var(--muted);
+    margin: 6px 0 0;
+  }
+
+  label {
+    display: block;
+    font-size: 15px;
+    font-weight: 700;
+    margin: 13px 0 6px;
+    color: #26324a;
+  }
+
+  input[type="text"],
+  select,
+  textarea {
+    width: 100%;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 12px;
+    font-size: 16px;
+    color: var(--text);
+    background: #fff;
+    outline: none;
+    -webkit-appearance: none;
+    appearance: none;
+    font-family: inherit;
+  }
+
+  select {
+    background-image: linear-gradient(45deg, transparent 50%, #6b7a99 50%),
+      linear-gradient(135deg, #6b7a99 50%, transparent 50%);
+    background-position: calc(100% - 19px) 20px, calc(100% - 14px) 20px;
+    background-size: 5px 5px, 5px 5px;
+    background-repeat: no-repeat;
+    padding-right: 36px;
+  }
+
+  input:focus,
+  select:focus,
+  textarea:focus {
+    border-color: var(--blue);
+    box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.12);
+  }
+
+  textarea {
+    min-height: 140px;
+    resize: vertical;
+    line-height: 1.7;
+  }
+
+  .row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .row-3 {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 12px;
+  }
+
+  @media (max-width: 560px) {
+    .row, .row-3 {
+      grid-template-columns: 1fr;
+    }
+    .page { padding: 14px 12px 34px; }
+    .hero h1 { font-size: 21px; }
+  }
+
+  .btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    border: none;
+    border-radius: 14px;
+    padding: 15px 16px;
+    font-size: 17px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: 0.18s;
+    margin-top: 16px;
+    font-family: inherit;
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, #2563eb, #1d4ed8);
+    color: #fff;
+    box-shadow: 0 10px 22px rgba(37, 99, 235, 0.25);
+  }
+
+  .btn-primary:active {
+    transform: translateY(1px);
+    background: var(--blue-dark);
+  }
+
+  .btn-primary:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+  }
+
+  .status {
+    display: none;
+    margin-top: 14px;
+    border-radius: 12px;
+    padding: 11px 13px;
+    font-size: 14px;
+    word-break: break-word;
+  }
+
+  .status.success {
+    display: block;
+    background: #ecfdf5;
+    border: 1px solid #a7f3d0;
+    color: var(--success);
+  }
+
+  .status.error {
+    display: block;
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    color: var(--error);
+  }
+
+  .status.info {
+    display: block;
+    background: var(--blue-soft);
+    border: 1px solid var(--blue-line);
+    color: #1e40af;
+  }
+
+  .news-block {
+    border: 1px solid var(--blue-line);
+    border-radius: 14px;
+    padding: 13px;
+    background: #fbfdff;
+    margin-top: 12px;
+  }
+
+  .news-block h3 {
+    margin: 0 0 4px;
+    font-size: 15px;
+    color: #1e40af;
+  }
+
+  .footer-note {
+    text-align: center;
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 14px;
+  }
+
+  .embedded-tip {
+    background: var(--blue-soft);
+    border: 1px solid var(--blue-line);
+    color: #1e40af;
+    border-radius: 14px;
+    padding: 11px 13px;
+    font-size: 14px;
+    margin-bottom: 14px;
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="hero">
+    <h1>学校广播室新闻稿生成器</h1>
+    <p>深圳外国语学校初中部广播站播出记录表</p>
+  </div>
+
+  <div id="wechatTip" class="wechat-tip">
+    检测到你在微信内打开。微信内置浏览器可能拦截 Word 下载：如果点击生成后没有反应，
+    请点右上角「···」→「在浏览器中打开」，再点生成即可正常保存。
+  </div>
+
+  <div class="embedded-tip">
+    填写完成后直接生成 Word 文档！
+  </div>
+
+  <div class="card">
+    <div class="card-title">填写播出信息</div>
+
+    <label>播出日期</label>
+    <div class="row-3">
+      <select id="yearSelect"></select>
+      <select id="monthSelect"></select>
+      <select id="daySelect"></select>
+    </div>
+    <p class="hint"> </p>
+
+    <label>组长</label>
+    <select id="leaderSelect"></select>
+
+    <label>设备操作员</label>
+    <select id="deviceSelect"></select>
+
+    <label>播音员 1</label>
+    <select id="anchor1Select"></select>
+
+    <label>播音员 2</label>
+    <select id="anchor2Select"></select>
+
+    <div class="news-block">
+      <h3>新闻一</h3>
+      <label>新闻一标题</label>
+      <input id="news1Title" type="text" placeholder="请输入第一则新闻标题" />
+      <label>新闻一内容</label>
+      <textarea id="news1Content" placeholder="请输入第一则新闻正文，每行一段，空行会自动删除。"></textarea>
+    </div>
+
+    <div class="news-block">
+      <h3>新闻二</h3>
+      <label>新闻二标题</label>
+      <input id="news2Title" type="text" placeholder="请输入第二则新闻标题" />
+      <label>新闻二内容</label>
+      <textarea id="news2Content" placeholder="请输入第二则新闻正文，每行一段，空行会自动删除。"></textarea>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">生成 Word</div>
+    <button id="generateBtn" class="btn btn-primary">生成并下载 Word</button>
+    <div id="status" class="status"></div>
+    <div class="footer-note">全部在本地处理完成，内容不会上传服务器，请放心使用。</div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  var W_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+
+  var people = [
+    { name: "李悦桐", cls: "初二（11）班" },
+    { name: "张楚涵", cls: "初二（10）班" },
+    { name: "钱鹏旭", cls: "初二（7）班" }
+  ];
+
+  var personMap = {};
+  people.forEach(function (p) { personMap[p.name] = p; });
+
+  var yearSelect = document.getElementById("yearSelect");
+  var monthSelect = document.getElementById("monthSelect");
+  var daySelect = document.getElementById("daySelect");
+  var leaderSelect = document.getElementById("leaderSelect");
+  var deviceSelect = document.getElementById("deviceSelect");
+  var anchor1Select = document.getElementById("anchor1Select");
+  var anchor2Select = document.getElementById("anchor2Select");
+  var news1Title = document.getElementById("news1Title");
+  var news1Content = document.getElementById("news1Content");
+  var news2Title = document.getElementById("news2Title");
+  var news2Content = document.getElementById("news2Content");
+  var generateBtn = document.getElementById("generateBtn");
+  var statusDiv = document.getElementById("status");
+  var wechatTip = document.getElementById("wechatTip");
+
+  if (/MicroMessenger/i.test(navigator.userAgent)) {
+    wechatTip.style.display = "block";
+  }
+
+  function showStatus(message, type) {
+    statusDiv.textContent = message;
+    statusDiv.className = "status " + type;
+  }
+
+  function escapeXml(str) {
+    return String(str == null ? "" : str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&apos;");
+  }
+
+  function pad2(n) {
+    return String(n).padStart(2, "0");
+  }
+
+  function populateYears() {
+    var now = new Date().getFullYear();
+    var start = Math.min(2024, now - 1);
+    var end = Math.max(2035, now + 2);
+    for (var y = start; y <= end; y++) {
+      var opt = document.createElement("option");
+      opt.value = String(y);
+      opt.textContent = y + "年";
+      yearSelect.appendChild(opt);
+    }
+    yearSelect.value = String(now);
+  }
+
+  function populateMonths() {
+    for (var m = 1; m <= 12; m++) {
+      var opt = document.createElement("option");
+      opt.value = String(m);
+      opt.textContent = m + "月";
+      monthSelect.appendChild(opt);
+    }
+    monthSelect.value = String(new Date().getMonth() + 1);
+  }
+
+  function populateDays() {
+    var y = parseInt(yearSelect.value, 10);
+    var m = parseInt(monthSelect.value, 10);
+    var old = parseInt(daySelect.value, 10) || new Date().getDate();
+    var max = new Date(y, m, 0).getDate();
+    daySelect.innerHTML = "";
+    for (var d = 1; d <= max; d++) {
+      var opt = document.createElement("option");
+      opt.value = String(d);
+      opt.textContent = d + "日";
+      daySelect.appendChild(opt);
+    }
+    daySelect.value = String(Math.min(old, max));
+  }
+
+  function populatePersonSelect(select, defaultName) {
+    select.innerHTML = "";
+    people.forEach(function (p) {
+      var opt = document.createElement("option");
+      opt.value = p.name;
+      opt.textContent = p.name + "，" + p.cls;
+      select.appendChild(opt);
+    });
+    if (defaultName) select.value = defaultName;
+  }
+
+  function initSelects() {
+    populateYears();
+    populateMonths();
+    populateDays();
+    populatePersonSelect(leaderSelect, "李悦桐");
+    populatePersonSelect(deviceSelect, "李悦桐");
+    populatePersonSelect(anchor1Select, "张楚涵");
+    populatePersonSelect(anchor2Select, "钱鹏旭");
+  }
+
+  yearSelect.addEventListener("change", populateDays);
+  monthSelect.addEventListener("change", populateDays);
+
+  function getPerson(name) {
+    return personMap[name] || { name: name, cls: "" };
+  }
+
+  function fullName(name) {
+    var p = getPerson(name);
+    return p.cls + p.name;
+  }
+
+  function splitParagraphs(text) {
+    return String(text || "")
+      .split(/\r?\n/)
+      .map(function (s) { return s.trim(); })
+      .filter(function (s) { return s.length > 0; });
+  }
+
+  function paragraphXml(text, opts) {
+    opts = opts || {};
+    var size = opts.size || 22;
+    var jc = opts.center ? '<w:jc w:val="center"/>' : '';
+    var spacing = '<w:spacing w:before="0" w:after="' + (opts.after || 0) + '" w:line="240" w:lineRule="auto"/>';
+    var pPr = '<w:pPr>' + jc + spacing + '</w:pPr>';
+    var bold = opts.bold ? '<w:b/><w:bCs/>' : '';
+    var rPr = '<w:rPr>' +
+      '<w:rFonts w:ascii="等线" w:hAnsi="等线" w:eastAsia="等线" w:cs="等线"/>' +
+      bold +
+      '<w:sz w:val="' + size + '"/><w:szCs w:val="' + size + '"/>' +
+      '</w:rPr>';
+    return '<w:p>' + pPr + '<w:r>' + rPr +
+      '<w:t xml:space="preserve">' + escapeXml(text) + '</w:t>' +
+      '</w:r></w:p>';
+  }
+
+  function cellXml(paragraphs, opts) {
+    opts = opts || {};
+    var span = opts.span || 1;
+    var width = opts.width || 1800;
+    var vAlign = opts.vAlign || "center";
+    var tcPr = '<w:tcPr>';
+    if (span > 1) {
+      tcPr += '<w:gridSpan w:val="' + span + '"/>';
+    }
+    tcPr += '<w:tcW w:w="' + width + '" w:type="dxa"/>';
+    tcPr += '<w:vAlign w:val="' + vAlign + '"/>';
+    tcPr += '</w:tcPr>';
+    return '<w:tc>' + tcPr + paragraphs.join("") + '</w:tc>';
+  }
+
+  function rowXml(cells) {
+    return '<w:tr>' + cells.join("") + '</w:tr>';
+  }
+
+  function buildDocumentXml(data) {
+    var titlePara = paragraphXml("深圳外国语学校初中部广播站播出记录表", {
+      bold: true,
+      center: true,
+      size: 36,
+      after: 120
+    });
+
+    var tblBorders =
+      '<w:tblBorders>' +
+      '<w:top w:val="single" w:sz="4" w:space="0" w:color="000000"/>' +
+      '<w:left w:val="single" w:sz="4" w:space="0" w:color="000000"/>' +
+      '<w:bottom w:val="single" w:sz="4" w:space="0" w:color="000000"/>' +
+      '<w:right w:val="single" w:sz="4" w:space="0" w:color="000000"/>' +
+      '<w:insideH w:val="single" w:sz="4" w:space="0" w:color="000000"/>' +
+      '<w:insideV w:val="single" w:sz="4" w:space="0" w:color="000000"/>' +
+      '</w:tblBorders>';
+
+    var tblPr =
+      '<w:tblPr>' +
+      '<w:tblW w:w="9000" w:type="dxa"/>' +
+      tblBorders +
+      '<w:tblLayout w:type="fixed"/>' +
+      '</w:tblPr>';
+
+    var tblGrid =
+      '<w:tblGrid>' +
+      '<w:gridCol w:w="1800"/>' +
+      '<w:gridCol w:w="2400"/>' +
+      '<w:gridCol w:w="2000"/>' +
+      '<w:gridCol w:w="2800"/>' +
+      '</w:tblGrid>';
+
+    var dateText = data.year + "年" + data.month + "月" + data.day + "日 星期一";
+
+    var row1 = rowXml([
+      cellXml([paragraphXml("时间", { size: 28 })], { width: 1800 }),
+      cellXml([paragraphXml(dateText, { size: 22 })], { span: 3, width: 7200 })
+    ]);
+
+    var row2 = rowXml([
+      cellXml([paragraphXml("组长", { size: 28 })], { width: 1800 }),
+      cellXml([paragraphXml(data.leader, { size: 22 })], { width: 2400 }),
+      cellXml([paragraphXml("设备操作员", { size: 28 })], { width: 2000 }),
+      cellXml([paragraphXml(data.device, { size: 22 })], { width: 2800 })
+    ]);
+
+    var row3 = rowXml([
+      cellXml([paragraphXml("播音员", { size: 28 })], { width: 1800 }),
+      cellXml([paragraphXml(data.anchor1 + "、" + data.anchor2, { size: 22 })], { span: 3, width: 7200 })
+    ]);
+
+    var row4 = rowXml([
+      cellXml([paragraphXml("播音员", { size: 28 })], { width: 1800 }),
+      cellXml([paragraphXml("播音内容", { size: 22 })], { span: 3, width: 7200 })
+    ]);
+
+    var prefix =
+      "家事国事天下事,事事关心。今天是周一新闻栏目。今天的播音员有:" +
+      data.anchor1Full + "," + data.anchor2Full +
+      "今天播报的主题有: [" + data.news1Title + "]、[" + data.news2Title + "]";
+
+    var newsParas = [];
+    newsParas.push(paragraphXml(prefix, { bold: true, size: 22 }));
+    newsParas.push(paragraphXml(data.news1Title, { bold: true, center: true, size: 22 }));
+
+    splitParagraphs(data.news1Content).forEach(function (line) {
+      newsParas.push(paragraphXml("　　" + line, { size: 22 }));
+    });
+
+    newsParas.push(paragraphXml(data.news2Title, { bold: true, center: true, size: 22 }));
+
+    splitParagraphs(data.news2Content).forEach(function (line) {
+      newsParas.push(paragraphXml("　　" + line, { size: 22 }));
+    });
+
+    var row5 = rowXml([
+      cellXml([paragraphXml("", { size: 22 })], { width: 1800, vAlign: "top" }),
+      cellXml(newsParas, { span: 3, width: 7200, vAlign: "top" })
+    ]);
+
+    var row6 = rowXml([
+      cellXml([paragraphXml("音乐", { size: 28 })], { width: 1800 }),
+      cellXml([paragraphXml("?", { size: 22 })], { span: 3, width: 7200 })
+    ]);
+
+    var tbl = '<w:tbl>' + tblPr + tblGrid + row1 + row2 + row3 + row4 + row5 + row6 + '</w:tbl>';
+
+    var sectPr =
+      '<w:sectPr>' +
+      '<w:pgSz w:w="11906" w:h="16838"/>' +
+      '<w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" ' +
+      'w:header="720" w:footer="720" w:gutter="0"/>' +
+      '</w:sectPr>';
+
+    return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r\n' +
+      '<w:document xmlns:w="' + W_NS + '">' +
+      '<w:body>' + titlePara + tbl + sectPr + '</w:body>' +
+      '</w:document>';
+  }
+
+  function buildContentTypesXml() {
+    return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r\n' +
+      '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+      '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+      '<Default Extension="xml" ContentType="application/xml"/>' +
+      '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>' +
+      '<Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>' +
+      '</Types>';
+  }
+
+  function buildRootRelsXml() {
+    return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r\n' +
+      '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+      '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>' +
+      '</Relationships>';
+  }
+
+  function buildDocumentRelsXml() {
+    return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r\n' +
+      '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+      '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>' +
+      '</Relationships>';
+  }
+
+  function buildStylesXml() {
+    return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r\n' +
+      '<w:styles xmlns:w="' + W_NS + '">' +
+      '<w:docDefaults>' +
+      '<w:rPrDefault><w:rPr>' +
+      '<w:rFonts w:ascii="等线" w:hAnsi="等线" w:eastAsia="等线" w:cs="等线"/>' +
+      '<w:sz w:val="22"/><w:szCs w:val="22"/>' +
+      '</w:rPr></w:rPrDefault>' +
+      '<w:pPrDefault><w:pPr/></w:pPrDefault>' +
+      '</w:docDefaults>' +
+      '<w:style w:type="paragraph" w:default="1" w:styleId="Normal">' +
+      '<w:name w:val="Normal"/><w:qFormat/>' +
+      '</w:style>' +
+      '</w:styles>';
+  }
+
+  function downloadBlob(blob, filename) {
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () {
+      URL.revokeObjectURL(url);
+      a.remove();
+    }, 5000);
+  }
+
+  function collectData() {
+    var a1 = anchor1Select.value;
+    var a2 = anchor2Select.value;
+    return {
+      year: yearSelect.value,
+      month: monthSelect.value,
+      day: daySelect.value,
+      leader: leaderSelect.value,
+      device: deviceSelect.value,
+      anchor1: a1,
+      anchor2: a2,
+      anchor1Full: fullName(a1),
+      anchor2Full: fullName(a2),
+      news1Title: news1Title.value.trim(),
+      news1Content: news1Content.value.trim(),
+      news2Title: news2Title.value.trim(),
+      news2Content: news2Content.value.trim()
+    };
+  }
+
+  function validateData(data) {
+    if (!data.news1Title) return "请填写新闻一标题。";
+    if (!data.news1Content) return "请填写新闻一内容。";
+    if (!data.news2Title) return "请填写新闻二标题。";
+    if (!data.news2Content) return "请填写新闻二内容。";
+    if (data.anchor1 === data.anchor2) return "两位播音员不能选择同一个人。";
+    return "";
+  }
+
+  async function generateDocx() {
+    var data = collectData();
+    var errMsg = validateData(data);
+    if (errMsg) {
+      showStatus(errMsg, "error");
+      return;
+    }
+
+    generateBtn.disabled = true;
+    generateBtn.textContent = "正在生成...";
+    showStatus("正在生成 Word 文档，请稍候。", "info");
+
+    try {
+      if (typeof JSZip === "undefined") {
+        throw new Error("JSZip 未加载，请检查网络后刷新页面。");
+      }
+
+      var zip = new JSZip();
+      zip.file("[Content_Types].xml", buildContentTypesXml());
+      zip.file("_rels/.rels", buildRootRelsXml());
+      zip.file("word/document.xml", buildDocumentXml(data));
+      zip.file("word/_rels/document.xml.rels", buildDocumentRelsXml());
+      zip.file("word/styles.xml", buildStylesXml());
+
+      var blob = await zip.generateAsync({
+        type: "blob",
+        mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+      });
+
+      var filename =
+        data.year + "年" +
+        pad2(parseInt(data.month, 10)) + "月" +
+        pad2(parseInt(data.day, 10)) + "日广播稿件.docx";
+
+      downloadBlob(blob, filename);
+      showStatus("已生成并触发下载：" + filename + "。如微信内无反应，请到浏览器打开后重试。", "success");
+    } catch (err) {
+      console.error(err);
+      showStatus("生成失败：" + (err.message || "未知错误"), "error");
+    } finally {
+      generateBtn.disabled = false;
+      generateBtn.textContent = "生成并下载 Word";
+    }
+  }
+
+  generateBtn.addEventListener("click", generateDocx);
+  initSelects();
+})();
+</script>
+</body>
+</html>
